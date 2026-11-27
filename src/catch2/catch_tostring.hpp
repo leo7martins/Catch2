@@ -140,8 +140,12 @@ namespace Catch {
 
         // This function dispatches all stringification requests inside of Catch.
         // Should be preferably called fully qualified, like ::Catch::Detail::stringify
+        // The argument is taken by a forwarding reference so that the
+        // constness of the argument is preserved, because some ranges
+        // (e.g. std::ranges::filter_view) can only be iterated through
+        // a non-const reference.
         template <typename T>
-        std::string stringify( const T& e ) {
+        std::string stringify( T&& e ) {
             CATCH_TRY {
                 return ::Catch::StringMaker<
                     std::remove_cv_t<std::remove_reference_t<T>>>::convert( e );
@@ -482,8 +486,13 @@ namespace Catch {
         template <typename T, typename = void>
         struct is_range_impl : std::false_type {};
 
+        // Testing with `T&` rather than `T` means that we also accept ranges
+        // that are not const-iterable, e.g. std::ranges::filter_view or
+        // std::generator. An rvalue argument (`std::declval<T>()`) would
+        // instead bind to `std::begin`'s const overload, which requires
+        // const-qualified `begin` member function.
         template <typename T>
-        struct is_range_impl<T, void_t<decltype(begin(std::declval<T>()))>> : std::true_type {};
+        struct is_range_impl<T, void_t<decltype(begin(std::declval<T&>()))>> : std::true_type {};
     } // namespace Detail
 
     template <typename T>
@@ -498,6 +507,13 @@ namespace Catch {
 
     template<typename Range>
     std::string rangeToString( Range const& range ) {
+        return ::Catch::Detail::rangeToString( begin( range ), end( range ) );
+    }
+
+    // Ranges that are not const-iterable (e.g. std::ranges::filter_view)
+    // have to be traversed through a non-const reference
+    template<typename Range>
+    std::string rangeToString( Range& range ) {
         return ::Catch::Detail::rangeToString( begin( range ), end( range ) );
     }
 
@@ -518,8 +534,27 @@ namespace Catch {
         return rss.str();
     }
 
+    // The non-const vector<bool> overload is needed so that the generic
+    // non-const rangeToString overload above does not take precedence
+    // for non-const vector<bool>
+    template<typename Allocator>
+    std::string rangeToString( std::vector<bool, Allocator>& v ) {
+        return rangeToString(
+            static_cast<std::vector<bool, Allocator> const&>( v ) );
+    }
+
     template<typename R>
     struct StringMaker<R, std::enable_if_t<is_range<R>::value && !::Catch::Detail::IsStreamInsertable_v<R>>> {
+        //! Some ranges (e.g. std::ranges::filter_view) are not const-iterable,
+        //! so we also need an overload taking a non-const reference. It is
+        //! SFINAEd away for const `R`, where it would be a duplicate of the
+        //! overload below.
+        template <typename Fake = R>
+        static std::enable_if_t<!std::is_const<Fake>::value, std::string>
+        convert( R& range ) {
+            return rangeToString( range );
+        }
+
         static std::string convert( R const& range ) {
             return rangeToString( range );
         }

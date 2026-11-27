@@ -934,3 +934,19 @@ TEST_CASE( "Type conversions of RangeEquals and similar",
         }
     }
 }
+
+#if __has_include( <ranges> )
+#include <ranges>
+#if defined( __cpp_lib_ranges )
+
+TEST_CASE( "Range matchers handle ranges that are not const-iterable", "[matchers][range][approvals]" ) {
+    // std::ranges::filter_view only provides non-const begin/end (#2646, #2899)
+    static constexpr int data[] = { 1, 2, 3 };
+    auto evens = data | std::views::filter( []( int i ) { return i % 2 == 0; } );
+
+    REQUIRE_THAT( evens, Catch::Matchers::RangeEquals( std::array<int, 1>{ { 2 } } ) );
+    REQUIRE_THAT( evens, !Catch::Matchers::RangeEquals( std::array<int, 2>{ { 2, 4 } } ) );
+}
+
+#endif // defined( __cpp_lib_ranges )
+#endif // __has_include( <ranges> )

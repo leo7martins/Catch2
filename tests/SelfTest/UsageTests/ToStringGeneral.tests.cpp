@@ -118,6 +118,47 @@ TEST_CASE("String views are stringified like other strings", "[toString][approva
 
 #endif
 
+#if __has_include( <ranges> )
+#include <ranges>
+#if defined( __cpp_lib_ranges )
+
+TEST_CASE("Ranges that are not const-iterable can be stringified", "[toString][range][approvals]") {
+    // std::ranges::filter_view caches the element its iterator points at
+    // inside itself, so it only provides non-const begin/end (#2646, #2899)
+    static constexpr int data[] = { 1, 2, 3, 4, 5 };
+    auto evens = data | std::views::filter( []( int i ) { return i % 2 == 0; } );
+
+    CHECK( Catch::Detail::stringify( evens ) == "{ 2, 4 }" );
+}
+
+#endif // defined( __cpp_lib_ranges )
+#endif // __has_include( <ranges> )
+
+#if __has_include( <generator> )
+#include <generator>
+#include <ranges>
+#if defined( __cpp_lib_generator )
+
+TEST_CASE("Ranges over std::generator can be stringified", "[toString][range][approvals]") {
+    auto fibonacci = [] -> std::generator<int> {
+        int j = 0;
+        int i = 1;
+        co_yield j;
+        for ( ;; ) {
+            co_yield i;
+            int tmp = i;
+            i += j;
+            j = tmp;
+        }
+    };
+    auto prefix = fibonacci() | std::views::take( 7 );
+
+    CHECK( Catch::Detail::stringify( prefix ) == "{ 0, 1, 1, 2, 3, 5, 8 }" );
+}
+
+#endif // defined( __cpp_lib_generator )
+#endif // __has_include( <generator> )
+
 TEST_CASE("Precision of floating point stringification can be set", "[toString][floatingPoint]") {
     SECTION("Floats") {
         using sm = Catch::StringMaker<float>;

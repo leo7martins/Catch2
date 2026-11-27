@@ -414,6 +414,17 @@ set_tests_properties(ApprovalTests
 add_test(NAME RegressionCheck-1670 COMMAND $<TARGET_FILE:SelfTest> "#1670 regression check" -c A -r compact)
 set_tests_properties(RegressionCheck-1670 PROPERTIES PASS_REGULAR_EXPRESSION "All tests passed \\(2 assertions in 1 test case\\)")
 
+# The unchecked exception has to be translated while the fixture is still
+# alive, so that exceptions referring to fixture-owned state do not read
+# freed state (#2868).
+add_test(NAME RegressionCheck-2868
+  COMMAND $<TARGET_FILE:SelfTest> "#2868 -- the message of an unchecked exception is read before the fixture is destroyed" -r compact)
+set_tests_properties(RegressionCheck-2868
+  PROPERTIES
+    PASS_REGULAR_EXPRESSION "exception message read from live fixture"
+    FAIL_REGULAR_EXPRESSION "exception message read from destroyed fixture"
+)
+
 add_test(NAME VersionCheck COMMAND $<TARGET_FILE:SelfTest> -h)
 set_tests_properties(VersionCheck PROPERTIES PASS_REGULAR_EXPRESSION "Catch2 v${PROJECT_VERSION}")
 

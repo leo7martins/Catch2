@@ -39,6 +39,17 @@ due to unexpected exception with message:
   failure to init
 
 -------------------------------------------------------------------------------
+#2868 -- the message of an unchecked exception is read before the fixture is
+destroyed
+-------------------------------------------------------------------------------
+Exception.tests.cpp:<line number>
+...............................................................................
+
+Exception.tests.cpp:<line number>: FAILED:
+due to unexpected exception with message:
+  exception message read from live fixture
+
+-------------------------------------------------------------------------------
 #748 - captures with unexpected exceptions
   outside assertions
 -------------------------------------------------------------------------------
@@ -1743,6 +1754,6 @@ due to unexpected exception with message:
   Why would you throw a std::string?
 
 ===============================================================================
-test cases:  456 |  354 passed |  76 failed | 7 skipped | 19 failed as expected
-assertions: 2411 | 2232 passed | 136 failed | 43 failed as expected
+test cases:  457 |  354 passed |  77 failed | 7 skipped | 19 failed as expected
+assertions: 2412 | 2232 passed | 137 failed | 43 failed as expected
 

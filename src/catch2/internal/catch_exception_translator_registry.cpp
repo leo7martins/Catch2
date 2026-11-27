@@ -5,15 +5,27 @@
 //        https://www.boost.org/LICENSE_1_0.txt)
 
 // SPDX-License-Identifier: BSL-1.0
+#include <catch2/interfaces/catch_interfaces_registry_hub.hpp>
 #include <catch2/internal/catch_exception_translator_registry.hpp>
 #include <catch2/internal/catch_compiler_capabilities.hpp>
 #include <catch2/internal/catch_enforce.hpp>
-#include <catch2/internal/catch_test_failure_exception.hpp>
 #include <catch2/internal/catch_move_and_forward.hpp>
+#include <catch2/internal/catch_pre_translated_exception.hpp>
+#include <catch2/internal/catch_test_failure_exception.hpp>
 
 #include <exception>
 
 namespace Catch {
+
+    namespace Detail {
+        void throwPreTranslatedException() {
+#if !defined( CATCH_CONFIG_DISABLE_EXCEPTIONS )
+            throw PreTranslatedException{ Catch::translateActiveException() };
+#else
+            CATCH_ERROR( "Attempted to pre-translate active exception while exceptions are disabled!" );
+#endif
+        }
+    } // namespace Detail
 
 #if !defined(CATCH_CONFIG_DISABLE_EXCEPTIONS)
     namespace {
@@ -51,30 +63,38 @@ namespace Catch {
             return "Non C++ exception. Possibly a CLR exception.";
         }
 
-        // First we try user-registered translators. If none of them can
-        // handle the exception, it will be rethrown handled by our defaults.
+        // If the exception was caught inside the scope where it was
+        // thrown (e.g. by the test case invoker, so that the state the
+        // exception's message refers to is still alive), it arrives
+        // here already translated. We use the stored message directly,
+        // before user-registered translators are tried, so that they
+        // cannot translate the wrapper anew.
         try {
-            return tryTranslators(m_translators);
-        }
-        // To avoid having to handle TFE explicitly everywhere, we just
-        // rethrow it so that it goes back up the caller.
-        catch( TestFailureException& ) {
-            return "{ nested assertion failed }";
-        }
-        catch( TestSkipException& ) {
-            return "{ nested SKIP() called }";
-        }
-        catch( std::exception const& ex ) {
-            return ex.what();
-        }
-        catch( std::string const& msg ) {
-            return msg;
-        }
-        catch( const char* msg ) {
-            return msg;
-        }
-        catch(...) {
-            return "Unknown exception";
+            std::rethrow_exception( std::current_exception() );
+        } catch ( Detail::PreTranslatedException const& ex ) {
+            return ex.translatedMessage();
+        } catch ( ... ) {
+            // First we try user-registered translators. If none of them can
+            // handle the exception, it will be rethrown handled by our
+            // defaults.
+            try {
+                return tryTranslators( m_translators );
+            }
+            // To avoid having to handle TFE explicitly everywhere, we just
+            // rethrow it so that it goes back up the caller.
+            catch ( TestFailureException& ) {
+                return "{ nested assertion failed }";
+            } catch ( TestSkipException& ) {
+                return "{ nested SKIP() called }";
+            } catch ( std::exception const& ex ) {
+                return ex.what();
+            } catch ( std::string const& msg ) {
+                return msg;
+            } catch ( const char* msg ) {
+                return msg;
+            } catch ( ... ) {
+                return "Unknown exception";
+            }
         }
     }
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuitesloose text artifact
 >
-  <testsuite name="<exe-name>" errors="17" failures="141" skipped="12" tests="2445" hostname="tbd" time="{duration}" timestamp="{iso8601-timestamp}">
+  <testsuite name="<exe-name>" errors="18" failures="141" skipped="12" tests="2446" hostname="tbd" time="{duration}" timestamp="{iso8601-timestamp}">
     <properties>
       <property name="random-seed" value="1"/>
       <property name="filters" value="&quot;*&quot; ~[!nonportable] ~[!benchmark] ~[approvals]"/>
@@ -58,6 +58,13 @@ FAILED:
   {Unknown expression after the reported line}
 failure to init
 at Generators.tests.cpp:<line number>
+      </error>
+    </testcase>
+    <testcase classname="<exe-name>.FixtureOwningExceptionMessage" name="#2868 -- the message of an unchecked exception is read before the fixture is destroyed" time="{duration}" status="run">
+      <error type="TEST_CASE">
+FAILED:
+exception message read from live fixture
+at Exception.tests.cpp:<line number>
       </error>
     </testcase>
     <testcase classname="<exe-name>.global" name="#3001: Enum-based bitfields can be captured" time="{duration}" status="run"/>

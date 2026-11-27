@@ -68,6 +68,38 @@ namespace {
         throw CustomException("custom exception - not std");
     }
 
+    // Fixture whose state is read by the exception below, and that keeps
+    // track of whether it is still alive, so that reading the message of
+    // an unchecked exception after the fixture was destroyed is detectable.
+    class FixtureOwningExceptionMessage {
+    public:
+        FixtureOwningExceptionMessage() { s_fixtureAlive = true; }
+        ~FixtureOwningExceptionMessage() { s_fixtureAlive = false; }
+
+        std::string message = "exception message read from live fixture";
+
+        static bool s_fixtureAlive;
+    };
+    bool FixtureOwningExceptionMessage::s_fixtureAlive = false;
+
+    // Exception whose message refers to state owned by the test case's
+    // fixture, so that translating it later reads freed state.
+    class ExceptionWithFixtureOwnedMessage : public std::exception {
+        FixtureOwningExceptionMessage const* m_fixture;
+
+    public:
+        explicit ExceptionWithFixtureOwnedMessage(
+            FixtureOwningExceptionMessage const* fixture ):
+            m_fixture( fixture ) {}
+
+        const char* what() const noexcept override {
+            if ( !FixtureOwningExceptionMessage::s_fixtureAlive ) {
+                return "exception message read from destroyed fixture";
+            }
+            return m_fixture->message.c_str();
+        }
+    };
+
 }
 
 TEST_CASE( "When checked exceptions are thrown they can be expected or unexpected", "[!throws]" ) {
@@ -120,6 +152,13 @@ TEST_CASE( "When unchecked exceptions are thrown, but caught, they do not affect
         throw std::domain_error( "unexpected exception" );
     }
     catch(...) {} // NOLINT(bugprone-empty-catch)
+}
+
+TEST_CASE_METHOD( FixtureOwningExceptionMessage,
+                  "#2868 -- the message of an unchecked exception is read "
+                  "before the fixture is destroyed",
+                  "[.][failing][!throws]" ) {
+    throw ExceptionWithFixtureOwnedMessage( this );
 }
 
 

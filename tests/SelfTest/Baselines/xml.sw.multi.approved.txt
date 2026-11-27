@@ -681,6 +681,12 @@ Nor would this
     </Expression>
     <OverallResult success="true" skips="0"/>
   </TestCase>
+  <TestCase name="#2868 -- the message of an unchecked exception is read before the fixture is destroyed" tags="[!throws][.][failing]" filename="tests/<exe-name>/UsageTests/Exception.tests.cpp" >
+    <Exception filename="tests/<exe-name>/UsageTests/Exception.tests.cpp" >
+      exception message read from live fixture
+    </Exception>
+    <OverallResult success="false" skips="0"/>
+  </TestCase>
   <TestCase name="#3001: Enum-based bitfields can be captured" filename="tests/<exe-name>/UsageTests/Compilation.tests.cpp" >
     <Expression success="true" type="REQUIRE" filename="tests/<exe-name>/UsageTests/Compilation.tests.cpp" >
       <Original>
@@ -23495,6 +23501,6 @@ Approx( -1.95996398454005449 )
     </Section>
     <OverallResult success="true" skips="0"/>
   </TestCase>
-  <OverallResults successes="2232" failures="158" expectedFailures="43" skips="12"/>
-  <OverallResultsCases successes="336" failures="96" expectedFailures="18" skips="6"/>
+  <OverallResults successes="2232" failures="159" expectedFailures="43" skips="12"/>
+  <OverallResultsCases successes="336" failures="97" expectedFailures="18" skips="6"/>
 </Catch2TestRun>

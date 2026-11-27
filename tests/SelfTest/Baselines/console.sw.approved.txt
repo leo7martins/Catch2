@@ -773,6 +773,17 @@ due to unexpected exception with message:
   failure to init
 
 -------------------------------------------------------------------------------
+#2868 -- the message of an unchecked exception is read before the fixture is
+destroyed
+-------------------------------------------------------------------------------
+Exception.tests.cpp:<line number>
+...............................................................................
+
+Exception.tests.cpp:<line number>: FAILED:
+due to unexpected exception with message:
+  exception message read from live fixture
+
+-------------------------------------------------------------------------------
 #3001: Enum-based bitfields can be captured
 -------------------------------------------------------------------------------
 Compilation.tests.cpp:<line number>
@@ -20260,6 +20271,6 @@ Misc.tests.cpp:<line number>
 Misc.tests.cpp:<line number>: PASSED:
 
 ===============================================================================
-test cases:  456 |  336 passed |  96 failed | 6 skipped | 18 failed as expected
-assertions: 2433 | 2232 passed | 158 failed | 43 failed as expected
+test cases:  457 |  336 passed |  97 failed | 6 skipped | 18 failed as expected
+assertions: 2434 | 2232 passed | 159 failed | 43 failed as expected
 

@@ -1104,6 +1104,13 @@ at Decomposition.tests.cpp:<line number>
     <testCase name="toString(enum)" duration="{duration}"/>
   </file>
   <file path="tests/<exe-name>/UsageTests/Exception.tests.cpp">
+    <testCase name="#2868 -- the message of an unchecked exception is read before the fixture is destroyed" duration="{duration}">
+      <error message="TEST_CASE()">
+FAILED:
+exception message read from live fixture
+at Exception.tests.cpp:<line number>
+      </error>
+    </testCase>
     <testCase name="#748 - captures with unexpected exceptions" duration="{duration}"/>
     <testCase name="#748 - captures with unexpected exceptions/outside assertions" duration="{duration}">
       <skipped message="({Unknown expression after the reported line})">

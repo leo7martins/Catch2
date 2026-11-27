@@ -8,6 +8,7 @@
 #ifndef CATCH_TEST_REGISTRY_HPP_INCLUDED
 #define CATCH_TEST_REGISTRY_HPP_INCLUDED
 
+#include <catch2/internal/catch_compiler_capabilities.hpp>
 #include <catch2/internal/catch_config_static_analysis_support.hpp>
 #include <catch2/internal/catch_source_line_info.hpp>
 #include <catch2/internal/catch_noncopyable.hpp>
@@ -15,7 +16,9 @@
 #include <catch2/internal/catch_stringref.hpp>
 #include <catch2/internal/catch_unique_ptr.hpp>
 #include <catch2/internal/catch_unique_name.hpp>
+#include <catch2/internal/catch_pre_translated_exception.hpp>
 #include <catch2/internal/catch_preprocessor_remove_parens.hpp>
+#include <catch2/internal/catch_test_failure_exception.hpp>
 
 // GCC 5 and older do not properly handle disabling unused-variable warning
 // with a _Pragma. This means that we have to leak the suppression to the
@@ -37,7 +40,30 @@ public:
 
     void invoke() const override {
         C obj;
+#if !defined( CATCH_CONFIG_DISABLE_EXCEPTIONS )
+        // An exception escaping the test can refer to state owned by the
+        // fixture, which is destroyed once this function is unwound. The
+        // message of an unexpected exception is otherwise only translated
+        // in RunContext::runCurrentTest, after the unwinding has already
+        // happened, so we translate it here, while the fixture is still
+        // alive, and rethrow it wrapped with the translated message.
+        CATCH_TRY {
+            (obj.*m_testAsMethod)();
+        }
+        CATCH_CATCH_ANON( TestFailureException& ) {
+            // The test is already being aborted due to a failed assertion
+            throw;
+        }
+        CATCH_CATCH_ANON( TestSkipException& ) {
+            // The rest of the test is already being skipped
+            throw;
+        }
+        CATCH_CATCH_ALL {
+            Detail::throwPreTranslatedException();
+        }
+#else
         (obj.*m_testAsMethod)();
+#endif
     }
 };
 
